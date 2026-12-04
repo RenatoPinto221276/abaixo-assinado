@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Abaixo-Assinado do Condomínio</title>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #1565C0;
+            --primary-dark: #0D47A1;
+            --secondary: #2E7D32;
+            --bg: #F4F6F9;
+            --card-bg: #FFFFFF;
+            --text: #212121;
+            --text-light: #666666;
+            --border: #E0E0E0;
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding-bottom: 40px;
+        }
+
+        header {
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 20px 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 1px solid var(--border);
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+            margin-bottom: 12px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            background: #F8F9FA;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+        }
+
+        .meta-item label {
+            color: var(--text-light);
+            display: block;
+            font-size: 0.75rem;
+        }
+
+        .meta-item span {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .text-box {
+            background: #FAFAFA;
+            border-left: 4px solid var(--primary);
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+            color: #333;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .progress-bar-bg {
+            background: #E0E0E0;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar-fill {
+            background: var(--secondary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .form-group label .req {
+            color: #D32F2F;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        input[type="text"]:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .signature-container {
+            position: relative;
+            border: 2px dashed #90CAF9;
+            border-radius: 8px;
+            background: #FFFFFF;
+            touch-action: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 180px;
+            border-radius: 8px;
+            cursor: crosshair;
+        }
+
+        .signature-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .btn-clear {
+            background: #FFEBEE;
+            color: #C62828;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin: 20px 0;
+            background: #E8F5E9;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #C8E6C9;
+        }
+
+        .checkbox-group input {
+            width: 20px;
+            height: 20px;
+            margin-top: 2px;
+            accent-color: var(--secondary);
+        }
+
+        .checkbox-group label {
+            font-size: 0.85rem;
+            color: #1B5E20;
+            font-weight: 600;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(46,125,50,0.3);
+        }
+
+        .btn-submit:disabled {
+            background-color: #BDBDBD;
+            cursor: not-allowed;
+        }
+
+        .toast {
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .toast-error { background: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2; }
+        .toast-success { background: #E8F5E9; color: #2E7D32; border: 1px solid #C8E6C9; }
+        .loading { text-align: center; padding: 40px; color: var(--text-light); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 id="header-condo">Abaixo-Assinado do Condomínio</h1>
+    <p>Plataforma Oficial de Coleta Segura</p>
+</header>
+
+<div class="container">
+    <div id="toast" class="toast"></div>
+    <div id="loading" class="loading">Carregando abaixo-assinado do Firebase...</div>
+
+    <div id="main-content" style="display: none;">
+        <div class="card">
+            <div class="card-title" id="petition-title">Título</div>
+            <div class="meta-grid">
+                <div class="meta-item"><label>Síndico / Destinatário</label><span id="meta-recipient">-</span></div>
+                <div class="meta-item"><label>Administradora</label><span id="meta-admin">-</span></div>
+                <div class="meta-item"><label>Representante</label><span id="meta-rep">-</span></div>
+                <div class="meta-item"><label>Assinaturas</label><span id="meta-progress">0 / 0</span></div>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+            <div style="margin-top: 16px;">
+                <label style="font-size: 0.8rem; font-weight: 700; color: var(--text-light);">OBJETO E JUSTIFICATIVA:</label>
+                <div class="text-box" id="petition-text"></div>
+            </div>
+        </div>
+
+        <div class="card" id="form-card">
+            <div class="card-title">✍️ Assinar Abaixo-Assinado</div>
+            <div class="form-group">
+                <label>Nome Completo <span class="req">*</span></label>
+                <input type="text" id="fullName" placeholder="Digite seu nome completo" required>
+            </div>
+            <div class="row-2">
+                <div class="form-group">
+                    <label>Bloco / Torre</label>
+                    <input type="text" id="block" placeholder="Ex: Bloco A">
+                </div>
+                <div class="form-group">
+                    <label>Apartamento / Casa <span class="req">*</span></label>
+                    <input type="text" id="unit" placeholder="Ex: 102" required>
+                </div>
+            </div>
+            <div class="row-2">
+                <div class="form-group">
+                    <label>Condição <span class="req">*</span></label>
+                    <select id="condition">
+                        <option value="PROPRIETARIO">Proprietário(a)</option>
+                        <option value="INQUILINO">Inquilino(a)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>E-mail ou WhatsApp</label>
+                    <input type="text" id="contact" placeholder="(Opcional)">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Assinatura Digital Manuscrita (Desenhe com o dedo) <span class="req">*</span></label>
+                <div class="signature-container"><canvas id="signature-pad"></canvas></div>
+                <div class="signature-actions">
+                    <span style="font-size:0.75rem; color:#666;">Desenhe no espaço acima</span>
+                    <button type="button" class="btn-clear" onclick="clearSignature()">Limpar</button>
+                </div>
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="agreement" required>
+                <label for="agreement">Declaro que li o texto acima e concordo em assinar este abaixo-assinado.</label>
+            </div>
+
+            <button type="button" class="btn-submit" id="btn-submit" onclick="submitSignature()">Confirmar e Enviar Assinatura</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // TODO: Substitua pelas credenciais reais do seu projeto Firebase Console
+    const firebaseConfig = {
+        apiKey: "SUA_API_KEY",
+        authDomain: "seu-projeto.firebaseapp.com",
+        projectId: "seu-projeto-id",
+        storageBucket: "seu-projeto.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123:web:abc"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+    const storage = firebase.storage();
+
+    const pathParts = window.location.pathname.split('/');
+    const petitionId = pathParts[pathParts.length - 1] || new URLSearchParams(window.location.search).get('id');
+
+    let isSignedEmpty = true;
+    let currentPetition = null;
+    const canvas = document.getElementById('signature-pad');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.strokeStyle = '#002B49';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function getTouchPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches ? e.touches[0] : e;
+        return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+    }
+
+    function startDrawing(e) { e.preventDefault(); drawing = true; isSignedEmpty = false; const p = getTouchPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
+    function draw(e) { if (!drawing) return; e.preventDefault(); const p = getTouchPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+    function stopDrawing() { drawing = false; }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('touchstart', startDrawing, {passive: false});
+    canvas.addEventListener('touchmove', draw, {passive: false});
+    canvas.addEventListener('touchend', stopDrawing);
+
+    function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); isSignedEmpty = true; }
+    function showToast(msg, isError = false) {
+        const t = document.getElementById('toast');
+        t.innerText = msg; t.className = 'toast ' + (isError ? 'toast-error' : 'toast-success');
+        t.style.display = 'block'; t.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function loadPetition() {
+        if (!petitionId) {
+            document.getElementById('loading').innerText = 'ID do abaixo-assinado não especificado na URL.';
+            return;
+        }
+        try {
+            const doc = await db.collection('petitions').doc(petitionId).get();
+            if (!doc.exists) {
+                document.getElementById('loading').innerText = 'Abaixo-assinado não encontrado.';
+                return;
+            }
+            currentPetition = doc.data();
+
+            // Count signatures
+            const sigs = await db.collection('signatures').where('petitionId', '==', petitionId).get();
+            const totalSigs = sigs.size;
+
+            document.getElementById('header-condo').innerText = currentPetition.condoName || 'Abaixo-Assinado';
+            document.getElementById('petition-title').innerText = currentPetition.title;
+            document.getElementById('meta-recipient').innerText = currentPetition.recipientName + ' (' + currentPetition.recipientRole + ')';
+            document.getElementById('meta-admin').innerText = currentPetition.administrator || 'Não informada';
+            document.getElementById('meta-rep').innerText = currentPetition.representative || 'Moradores';
+            document.getElementById('meta-progress').innerText = totalSigs + ' / ' + currentPetition.signatureGoal;
+
+            const pct = Math.min(100, Math.round((totalSigs / currentPetition.signatureGoal) * 100));
+            document.getElementById('progress-fill').style.width = pct + '%';
+            document.getElementById('petition-text').innerText = "OBJETO:\n" + currentPetition.objectText + "\n\nJUSTIFICATIVA:\n" + currentPetition.justificationText;
+
+            if (currentPetition.status === 'ENCERRADO') {
+                document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#C62828; font-weight:700;">A coleta de assinaturas foi encerrada pelo responsável.</div>';
+            }
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            resizeCanvas();
+        } catch (e) {
+            document.getElementById('loading').innerText = 'Erro ao carregar do Firebase: ' + e.message;
+        }
+    }
+
+    async function submitSignature() {
+        const fullName = document.getElementById('fullName').value.trim();
+        const block = document.getElementById('block').value.trim();
+        const unit = document.getElementById('unit').value.trim();
+        const condition = document.getElementById('condition').value;
+        const contact = document.getElementById('contact').value.trim();
+        const agreement = document.getElementById('agreement').checked;
+
+        if (!fullName || !unit || isSignedEmpty || !agreement) {
+            showToast('Preencha todos os campos obrigatórios, desenhe a assinatura e marque o aceite.', true);
+            return;
+        }
+
+        const btn = document.getElementById('btn-submit');
+        btn.disabled = true;
+        btn.innerText = 'Enviando ao Firebase...';
+
+        try {
+            // Check duplicate unit if allowed
+            if (!currentPetition.allowDuplicateUnit) {
+                const dup = await db.collection('signatures')
+                    .where('petitionId', '==', petitionId)
+                    .where('block', '==', block)
+                    .where('unit', '==', unit)
+                    .get();
+                if (!dup.empty) {
+                    showToast('Esta unidade (Bloco/Apto) já assinou este abaixo-assinado.', true);
+                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                    return;
+                }
+            }
+
+            const sigId = 'sig_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+            const dataUrl = canvas.toDataURL('image/png');
+
+            // Upload to Firebase Storage
+            const storageRef = storage.ref().child(`signatures/${petitionId}/${sigId}.png`);
+            const base64Clean = dataUrl.split(',')[1];
+            await storageRef.putString(base64Clean, 'base64', { contentType: 'image/png' });
+            const downloadUrl = await storageRef.getDownloadURL();
+
+            // Save in Firestore
+            await db.collection('signatures').doc(sigId).set({
+                id: sigId,
+                petitionId: petitionId,
+                petitionVersion: currentPetition.version || 1,
+                fullName: fullName,
+                block: block,
+                unit: unit,
+                condition: condition,
+                contact: contact,
+                signatureBase64: downloadUrl,
+                signedAt: Date.now(),
+                agreementAccepted: true
+            });
+
+            showToast('✅ Assinatura registrada com sucesso no Firebase!', false);
+            document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#2E7D32;"><h2>Assinatura Confirmada!</h2><p>Sua assinatura foi salva com segurança.</p></div>';
+        } catch (e) {
+            showToast('Erro ao enviar: ' + e.message, true);
+            btn.disabled = false;
+            btn.innerText = 'Confirmar e Enviar Assinatura';
+        }
+    }
+
+    window.onload = loadPetition;
+</script>
+</body>
+</html>
