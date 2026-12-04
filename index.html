@@ -328,22 +328,21 @@
 </div>
 
 <script>
-    // TODO: Substitua pelas credenciais reais do seu projeto Firebase Console
     const firebaseConfig = {
-        apiKey: "SUA_API_KEY",
-        authDomain: "seu-projeto.firebaseapp.com",
-        projectId: "seu-projeto-id",
-        storageBucket: "seu-projeto.appspot.com",
-        messagingSenderId: "123456789",
-        appId: "1:123:web:abc"
+        apiKey: "AIzaSyA8qefjjVbr8YiiEBZJ-3J9aH_SDOwblkk",
+        authDomain: "abaixo-assinado-3bc3a.firebaseapp.com",
+        projectId: "abaixo-assinado-3bc3a",
+        storageBucket: "abaixo-assinado-3bc3a.firebasestorage.app",
+        messagingSenderId: "307525419151",
+        appId: "1:307525419151:web:abaixoassinado"
     };
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
     const storage = firebase.storage();
 
-    const pathParts = window.location.pathname.split('/');
-    const petitionId = pathParts[pathParts.length - 1] || new URLSearchParams(window.location.search).get('id');
+    const urlParams = new URLSearchParams(window.location.search);
+    const petitionId = urlParams.get('id') || window.location.pathname.split('/').pop();
 
     let isSignedEmpty = true;
     let currentPetition = null;
