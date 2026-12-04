@@ -8,7 +8,6 @@
     <!-- Firebase SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
 
     <style>
         :root {
@@ -300,6 +299,7 @@
                     <select id="condition">
                         <option value="PROPRIETARIO">Proprietário(a)</option>
                         <option value="INQUILINO">Inquilino(a)</option>
+                        <option value="PROCURACAO">Procuração / Representante</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -312,8 +312,11 @@
                 <label>Assinatura Digital Manuscrita (Desenhe com o dedo) <span class="req">*</span></label>
                 <div class="signature-container"><canvas id="signature-pad"></canvas></div>
                 <div class="signature-actions">
-                    <span style="font-size:0.75rem; color:#666;">Desenhe no espaço acima</span>
-                    <button type="button" class="btn-clear" onclick="clearSignature()">Limpar</button>
+                    <span style="font-size:0.75rem; color:#666;" id="sig-status">Desenhe no espaço acima</span>
+                    <div style="display:flex; gap:8px;">
+                        <button type="button" id="btn-confirm" onclick="confirmSignature()" style="background:#E8F5E9; color:#2E7D32; border:1px solid #C8E6C9; padding:8px 14px; border-radius:6px; font-size:0.8rem; font-weight:600; cursor:pointer;">OK / Confirmar</button>
+                        <button type="button" class="btn-clear" onclick="clearSignature()">Limpar</button>
+                    </div>
                 </div>
             </div>
 
@@ -339,7 +342,6 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.firestore();
-    const storage = firebase.storage();
 
     const urlParams = new URLSearchParams(window.location.search);
     const petitionId = urlParams.get('id') || window.location.pathname.split('/').pop();
@@ -367,18 +369,31 @@
         return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
     }
 
-    function startDrawing(e) { e.preventDefault(); drawing = true; isSignedEmpty = false; const p = getTouchPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }
-    function draw(e) { if (!drawing) return; e.preventDefault(); const p = getTouchPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); }
-    function stopDrawing() { drawing = false; }
+    let isConfirmed = false;
 
-    canvas.addEventListener('mousedown', startDrawing);
-    canvas.addEventListener('mousemove', draw);
-    canvas.addEventListener('mouseup', stopDrawing);
-    canvas.addEventListener('touchstart', startDrawing, {passive: false});
-    canvas.addEventListener('touchmove', draw, {passive: false});
-    canvas.addEventListener('touchend', stopDrawing);
+    function confirmSignature() {
+        if (isSignedEmpty) {
+            showToast('Por favor, desenhe sua assinatura antes de confirmar.', true);
+            return;
+        }
+        isConfirmed = true;
+        showToast('✅ Assinatura confirmada com sucesso! Você já pode enviar o abaixo-assinado.', false);
+        const btnC = document.getElementById('btn-confirm');
+        btnC.innerText = '✅ Confirmado';
+        btnC.style.background = '#C8E6C9';
+        document.getElementById('sig-status').innerText = 'Assinatura salva e travada com segurança';
+    }
 
-    function clearSignature() { ctx.clearRect(0, 0, canvas.width, canvas.height); isSignedEmpty = true; }
+    function startDrawing(e) {
+        if (isConfirmed) return;
+        e.preventDefault(); drawing = true; isSignedEmpty = false; const p = getTouchPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
+    }
+
+    function clearSignature() {
+        if (isConfirmed) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        isSignedEmpty = true;
+    }
     function showToast(msg, isError = false) {
         const t = document.getElementById('toast');
         t.innerText = msg; t.className = 'toast ' + (isError ? 'toast-error' : 'toast-success');
@@ -438,6 +453,11 @@
             return;
         }
 
+        if (!isConfirmed) {
+            showToast('Por favor, clique no botão "OK / Confirmar" na sua assinatura antes de enviar.', true);
+            return;
+        }
+
         const btn = document.getElementById('btn-submit');
         btn.disabled = true;
         btn.innerText = 'Enviando ao Firebase...';
@@ -460,13 +480,7 @@
             const sigId = 'sig_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
             const dataUrl = canvas.toDataURL('image/png');
 
-            // Upload to Firebase Storage
-            const storageRef = storage.ref().child(`signatures/${petitionId}/${sigId}.png`);
-            const base64Clean = dataUrl.split(',')[1];
-            await storageRef.putString(base64Clean, 'base64', { contentType: 'image/png' });
-            const downloadUrl = await storageRef.getDownloadURL();
-
-            // Save in Firestore
+            // Save directly in Firestore (no Storage needed!)
             await db.collection('signatures').doc(sigId).set({
                 id: sigId,
                 petitionId: petitionId,
@@ -476,7 +490,7 @@
                 unit: unit,
                 condition: condition,
                 contact: contact,
-                signatureBase64: downloadUrl,
+                signatureBase64: dataUrl,
                 signedAt: Date.now(),
                 agreementAccepted: true
             });
