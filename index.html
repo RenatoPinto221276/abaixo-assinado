@@ -389,6 +389,27 @@
         e.preventDefault(); drawing = true; isSignedEmpty = false; const p = getTouchPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y);
     }
 
+    function draw(e) {
+        if (!drawing || isConfirmed) return;
+        e.preventDefault();
+        const p = getTouchPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+    }
+
+    function stopDrawing() {
+        drawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseleave', stopDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing, {passive: false});
+    canvas.addEventListener('touchmove', draw, {passive: false});
+    canvas.addEventListener('touchend', stopDrawing);
+
     function clearSignature() {
         if (isConfirmed) return;
         ctx.clearRect(0, 0, canvas.width, canvas.height);
