@@ -495,15 +495,35 @@
         btn.disabled = true;
         btn.innerText = 'Enviando ao Firebase...';
 
+        function normalizeUnit(input) {
+            if (!input) return '';
+            let cleaned = input.toString().toLowerCase()
+                .replace(/bloco|bl\.|bl|apartamento|apto|apt|ap|casa|cs/g, '')
+                .trim();
+            let num = parseInt(cleaned, 10);
+            if (!isNaN(num)) return num.toString();
+            return cleaned.replace(/^0+/, '') || cleaned;
+        }
+
         try {
-            // Check duplicate unit if allowed
+            // Check duplicate unit with robust normalization ("1" == "01", etc.)
             if (!currentPetition.allowDuplicateUnit) {
-                const dup = await db.collection('signatures')
+                const allSigs = await db.collection('signatures')
                     .where('petitionId', '==', petitionId)
-                    .where('block', '==', block)
-                    .where('unit', '==', unit)
                     .get();
-                if (!dup.empty) {
+
+                const normNewBlock = normalizeUnit(block);
+                const normNewUnit = normalizeUnit(unit);
+
+                let isDup = false;
+                allSigs.forEach(doc => {
+                    const d = doc.data();
+                    if (normalizeUnit(d.block) === normNewBlock && normalizeUnit(d.unit) === normNewUnit) {
+                        isDup = true;
+                    }
+                });
+
+                if (isDup) {
                     showToast('Esta unidade (Bloco/Apto) já assinou este abaixo-assinado.', true);
                     btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                     return;
