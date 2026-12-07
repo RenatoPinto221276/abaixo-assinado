@@ -347,6 +347,13 @@
     const petitionId = urlParams.get('id') || window.location.pathname.split('/').pop();
 
     let isSignedEmpty = true;
+    document.addEventListener('DOMContentLoaded', () => {
+        const blockEl = document.getElementById('block');
+        const unitEl = document.getElementById('unit');
+        if (blockEl) blockEl.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+        if (unitEl) unitEl.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+    });
+
     let currentPetition = null;
     const canvas = document.getElementById('signature-pad');
     const ctx = canvas.getContext('2d');
@@ -496,30 +503,38 @@
         btn.innerText = 'Enviando ao Firebase...';
 
         function normalizeUnit(input) {
-            if (!input) return '';
-            let cleaned = input.toString().toLowerCase()
-                .replace(/bloco|bl\.|bl|apartamento|apto|apt|ap|casa|cs/g, '')
-                .replace(/[\s\-\/\.]/g, '')
-                .trim();
-            let num = parseInt(cleaned, 10);
-            if (!isNaN(num)) return num.toString();
-            return cleaned.replace(/^0+/, '') || cleaned;
+            if (!input) return null;
+            let trimmed = input.toString().trim();
+            if (!/^\d+$/.test(trimmed)) return null;
+            let num = parseInt(trimmed, 10);
+            if (isNaN(num) || num <= 0) return null;
+            return num.toString();
+        }
+
+        const normUnit = normalizeUnit(unit);
+        if (!normUnit) {
+            showToast('O número do apartamento/casa deve conter apenas números inteiros positivos (ex: 102).', true);
+            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+            return;
+        }
+        const normBlock = block ? normalizeUnit(block) : '';
+        if (block && !normBlock) {
+            showToast('O número do bloco deve conter apenas números inteiros positivos (ex: 1).', true);
+            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+            return;
         }
 
         try {
-            // Check duplicate unit with robust normalization ("1" == "01", etc.)
+            // Check duplicate unit with strict numeric normalization
             if (!currentPetition.allowDuplicateUnit) {
                 const allSigs = await db.collection('signatures')
                     .where('petitionId', '==', petitionId)
                     .get();
 
-                const normNewBlock = normalizeUnit(block);
-                const normNewUnit = normalizeUnit(unit);
-
                 let isDup = false;
                 allSigs.forEach(doc => {
                     const d = doc.data();
-                    if (normalizeUnit(d.block) === normNewBlock && normalizeUnit(d.unit) === normNewUnit) {
+                    if (normalizeUnit(d.block) === normBlock && normalizeUnit(d.unit) === normUnit) {
                         isDup = true;
                     }
                 });
