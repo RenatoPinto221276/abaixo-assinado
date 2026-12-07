@@ -499,6 +499,7 @@
             if (!input) return '';
             let cleaned = input.toString().toLowerCase()
                 .replace(/bloco|bl\.|bl|apartamento|apto|apt|ap|casa|cs/g, '')
+                .replace(/[\s\-\/\.]/g, '')
                 .trim();
             let num = parseInt(cleaned, 10);
             if (!isNaN(num)) return num.toString();
