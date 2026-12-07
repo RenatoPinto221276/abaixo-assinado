@@ -524,6 +524,25 @@
             return;
         }
 
+        const maxBlocks = currentPetition.maxBlocks || 0;
+        const maxUnitsPerBlock = currentPetition.maxUnitsPerBlock || 0;
+
+        const unitInt = parseInt(normUnit, 10);
+        if (maxUnitsPerBlock > 0 && unitInt > maxUnitsPerBlock) {
+            showToast('O apartamento ' + unitInt + ' excede o limite máximo de ' + maxUnitsPerBlock + ' aptos por bloco.', true);
+            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+            return;
+        }
+
+        if (maxBlocks > 0 && normBlock) {
+            const blockInt = parseInt(normBlock, 10);
+            if (blockInt > maxBlocks) {
+                showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                return;
+            }
+        }
+
         try {
             // Check duplicate unit with strict numeric normalization
             if (!currentPetition.allowDuplicateUnit) {
