@@ -564,14 +564,6 @@
         }
 
         const maxBlocks = parseInt(currentPetition.maxBlocks, 10) || 0;
-        const maxUnitsPerBlock = parseInt(currentPetition.maxUnitsPerBlock, 10) || 0;
-
-        const unitInt = parseInt(normUnit, 10);
-        if (maxUnitsPerBlock > 0 && unitInt > maxUnitsPerBlock) {
-            showToast('O apartamento ' + unitInt + ' excede o limite máximo de ' + maxUnitsPerBlock + ' aptos por bloco.', true);
-            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-            return;
-        }
 
         if (maxBlocks > 0 && block) {
             const blockType = (currentPetition && currentPetition.blockType) ? currentPetition.blockType : 'LETTER';
