@@ -355,7 +355,7 @@
         const blockEl = document.getElementById('block');
         const unitEl = document.getElementById('unit');
         const cpfEl = document.getElementById('cpf');
-        if (blockEl) blockEl.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+        if (blockEl) blockEl.addEventListener('input', function() { this.value = this.value.toUpperCase(); });
         if (unitEl) unitEl.addEventListener('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
         if (cpfEl) {
             cpfEl.addEventListener('input', function() {
@@ -530,15 +530,24 @@
             return num.toString();
         }
 
+        function normalizeBlockToNumber(input) {
+            if (!input) return null;
+            let trimmed = input.toString().trim().toUpperCase();
+            if (!trimmed) return null;
+            if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
+            let letters = trimmed.replace(/[^A-Z]/g, '');
+            if (letters.length > 0) {
+                let lastChar = letters.charCodeAt(letters.length - 1);
+                if (lastChar >= 65 && lastChar <= 90) return lastChar - 65 + 1;
+            }
+            let digits = trimmed.replace(/\D/g, '');
+            if (digits.length > 0) return parseInt(digits, 10);
+            return null;
+        }
+
         const normUnit = normalizeUnit(unit);
         if (!normUnit) {
             showToast('O número do apartamento/casa deve conter apenas números inteiros positivos (ex: 102).', true);
-            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-            return;
-        }
-        const normBlock = block ? normalizeUnit(block) : '';
-        if (block && !normBlock) {
-            showToast('O número do bloco deve conter apenas números inteiros positivos (ex: 1).', true);
             btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
             return;
         }
@@ -553,10 +562,10 @@
             return;
         }
 
-        if (maxBlocks > 0 && normBlock) {
-            const blockInt = parseInt(normBlock, 10);
+        if (maxBlocks > 0 && block) {
+            const blockInt = normalizeBlockToNumber(block) || 0;
             if (blockInt > maxBlocks) {
-                showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                showToast('O bloco/torre "' + block + '" excede o limite máximo de ' + maxBlocks + ' blocos/torres.', true);
                 btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                 return;
             }
