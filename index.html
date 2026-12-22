@@ -289,7 +289,7 @@
             </div>
             <div class="row-2">
                 <div class="form-group">
-                    <label>Bloco / Torre</label>
+                    <label id="block-label">Bloco / Torre</label>
                     <input type="text" id="block" placeholder="Ex: Bloco A">
                 </div>
                 <div class="form-group">
@@ -490,6 +490,17 @@
                 document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#C62828; font-weight:700;">A coleta de assinaturas foi encerrada pelo responsável.</div>';
             }
 
+            const blockType = currentPetition.blockType || 'LETTER';
+            const blockEl = document.getElementById('block');
+            const blockLabel = document.getElementById('block-label');
+            if (blockType === 'NUMERIC') {
+                if (blockLabel) blockLabel.innerText = 'Bloco (Apenas Números)';
+                if (blockEl) blockEl.placeholder = 'Ex: 1, 2, 3';
+            } else {
+                if (blockLabel) blockLabel.innerText = 'Bloco / Torre (Apenas Letras)';
+                if (blockEl) blockEl.placeholder = 'Ex: A, B, C';
+            }
+
             document.getElementById('loading').style.display = 'none';
             document.getElementById('main-content').style.display = 'block';
             resizeCanvas();
@@ -563,11 +574,31 @@
         }
 
         if (maxBlocks > 0 && block) {
-            const blockInt = normalizeBlockToNumber(block) || 0;
-            if (blockInt > maxBlocks) {
-                showToast('O bloco/torre "' + block + '" excede o limite máximo de ' + maxBlocks + ' blocos/torres.', true);
-                btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-                return;
+            const blockType = (currentPetition && currentPetition.blockType) ? currentPetition.blockType : 'LETTER';
+            if (blockType === 'NUMERIC') {
+                if (!/^\d+$/.test(block)) {
+                    showToast('Para este abaixo-assinado, informe apenas o NÚMERO do bloco (ex: 1, 2, 3).', true);
+                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                    return;
+                }
+                const blockInt = parseInt(block, 10);
+                if (blockInt > maxBlocks) {
+                    showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                    return;
+                }
+            } else {
+                if (!/[A-Za-z]/.test(block)) {
+                    showToast('Para este abaixo-assinado, informe a LETRA do bloco/torre (ex: A, B, C).', true);
+                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                    return;
+                }
+                const blockInt = normalizeBlockToNumber(block) || 0;
+                if (blockInt > maxBlocks) {
+                    showToast('O bloco/torre "' + block + '" excede o limite máximo de ' + maxBlocks + ' torres.', true);
+                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                    return;
+                }
             }
         }
 
