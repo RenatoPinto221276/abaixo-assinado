@@ -571,8 +571,14 @@
             }
         }
 
+        function normalizeBlock(input) {
+            if (!input) return '';
+            return input.toString().trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        }
+        const normBlock = normalizeBlock(block);
+
         try {
-            // Check duplicate unit with strict numeric normalization
+            // Check duplicate unit with strict block/unit normalization
             if (!currentPetition.allowDuplicateUnit) {
                 const allSigs = await db.collection('signatures')
                     .where('petitionId', '==', petitionId)
@@ -581,7 +587,7 @@
                 let isDup = false;
                 allSigs.forEach(doc => {
                     const d = doc.data();
-                    if (normalizeUnit(d.block) === normBlock && normalizeUnit(d.unit) === normUnit) {
+                    if (normalizeBlock(d.block) === normBlock && normalizeUnit(d.unit) === normUnit) {
                         isDup = true;
                     }
                 });
