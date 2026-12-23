@@ -571,31 +571,35 @@
             return;
         }
 
+        const condoType = (currentPetition && currentPetition.condoType) ? currentPetition.condoType : 'VERTICAL';
         const maxBlocks = parseInt(currentPetition.maxBlocks, 10) || 0;
 
-        if (maxBlocks > 0 && block) {
+        if (condoType !== 'HORIZONTAL' && maxBlocks > 0 && block) {
             const blockType = (currentPetition && currentPetition.blockType) ? currentPetition.blockType : 'LETTER';
+            const unitTerm = 'bloco/torre';
+            const unitPlural = 'blocos/torres';
+
             if (blockType === 'NUMERIC') {
                 if (!/^\d+$/.test(block)) {
-                    showToast('Para este abaixo-assinado, informe apenas o NÚMERO do bloco (ex: 1, 2, 3).', true);
+                    showToast('Para este abaixo-assinado, informe apenas o NÚMERO da ' + unitTerm + ' (ex: 1, 2, 3).', true);
                     btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                     return;
                 }
                 const blockInt = parseInt(block, 10);
                 if (blockInt > maxBlocks) {
-                    showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                    showToast('A ' + unitTerm + ' ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' ' + unitPlural + '.', true);
                     btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                     return;
                 }
             } else {
                 if (!/[A-Za-z]/.test(block)) {
-                    showToast('Para este abaixo-assinado, informe a LETRA do bloco/torre (ex: A, B, C).', true);
+                    showToast('Para este abaixo-assinado, informe a LETRA da ' + unitTerm + ' (ex: A, B, C).', true);
                     btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                     return;
                 }
                 const blockInt = normalizeBlockToNumber(block) || 0;
                 if (blockInt > maxBlocks) {
-                    showToast('O bloco/torre "' + block + '" excede o limite máximo de ' + maxBlocks + ' torres.', true);
+                    showToast('A ' + unitTerm + ' "' + block + '" excede o limite máximo de ' + maxBlocks + ' ' + unitPlural + '.', true);
                     btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                     return;
                 }
@@ -662,4 +666,3 @@
 </script>
 </body>
 </html>
-```
