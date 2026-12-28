@@ -589,7 +589,7 @@
             }
 
             blockVal = tower ? (street + ' (Torre/Bl. ' + tower + ')') : street;
-            unitVal = apt ? ('Nº ' + num + ', ' + apt) : ('Nº ' + num);
+            unitVal = apt ? ( /^\d+$/.test(apt) ? ('Nº ' + num + ', Apto ' + apt) : ('Nº ' + num + ', ' + apt) ) : ('Nº ' + num);
         } else {
             const block = document.getElementById('block').value.trim();
             const unit = document.getElementById('unit').value.trim();
