@@ -517,14 +517,18 @@
     }
 
     async function loadPetition() {
-        if (!petitionId) {
-            document.getElementById('loading').innerText = 'ID do abaixo-assinado não especificado na URL.';
+        if (!petitionId || petitionId === 'abaixo-assinado' || petitionId === 'index.html') {
+            document.getElementById('loading').innerText = 'Link inválido. ID do abaixo-assinado não especificado na URL.';
             return;
         }
         try {
-            const doc = await db.collection('petitions').doc(petitionId).get();
+            const fetchPromise = db.collection('petitions').doc(petitionId).get();
+            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Tempo limite excedido. Verifique sua conexão com a internet.')), 8000));
+
+            const doc = await Promise.race([fetchPromise, timeoutPromise]);
+
             if (!doc.exists) {
-                document.getElementById('loading').innerText = 'Abaixo-assinado não encontrado no Firebase. Verifique se o ID está correto ou se a petição foi sincronizada.';
+                document.getElementById('loading').innerText = 'Abaixo-assinado não encontrado no Firebase (ID: ' + petitionId + ').';
                 return;
             }
             currentPetition = doc.data();
