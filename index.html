@@ -288,7 +288,6 @@
                 <input type="text" id="cpf" placeholder="000.000.000-00">
             </div>
             <div id="vertical-fields">
-                <div id="vertical-fields">
                 <div class="row-2">
                     <div class="form-group">
                         <label id="block-label">Bloco / Torre</label>
@@ -299,34 +298,6 @@
                         <input type="text" id="unit" placeholder="Ex: 102">
                     </div>
                 </div>
-            </div>
-
-            <div id="horizontal-fields" style="display: none;">
-                <div class="form-group">
-                    <label>Logradouro (Rua / Avenida / Alameda) <span class="req">*</span></label>
-                    <input type="text" id="h-street" placeholder="Ex: Rua das Acácias">
-                </div>
-                <div class="row-2">
-                    <div class="form-group">
-                        <label>Número do Imóvel <span class="req">*</span></label>
-                        <input type="text" id="h-number" placeholder="Ex: 45">
-                    </div>
-                    <div class="form-group">
-                        <label>Bloco / Torre (Opcional)</label>
-                        <input type="text" id="h-tower" placeholder="Ex: Bloco A">
-                    </div>
-                </div>
-                <div class="row-2">
-                    <div class="form-group">
-                        <label>Casa / Apto / Lote nº</label>
-                        <input type="text" id="h-apt" placeholder="Ex: Apto 302">
-                    </div>
-                    <div class="form-group">
-                        <label>Bairro <span class="req">*</span></label>
-                        <input type="text" id="h-neighborhood" placeholder="Ex: Bairro Industrial">
-                    </div>
-                </div>
-            </div>
             </div>
 
             <div id="horizontal-fields" style="display: none;">
@@ -552,19 +523,18 @@
                 document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#C62828; font-weight:700;">A coleta de assinaturas foi encerrada pelo responsável.</div>';
             }
 
-            const condoType = currentPetition.condoType || 'VERTICAL';
-            const blockType = currentPetition.blockType || 'LETTER';
-            const blockEl = document.getElementById('block');
-            const blockLabel = document.getElementById('block-label');
-            const unitLabel = document.getElementById('unit-label');
-            const unitEl = document.getElementById('unit');
-
+            const condoType = (currentPetition.condoType || '').toString().trim().toUpperCase();
             if (condoType === 'HORIZONTAL') {
-                if (blockLabel) blockLabel.innerText = blockType === 'NUMERIC' ? 'Rua / Quadra (Números)' : 'Rua / Quadra (Letras)';
-                if (blockEl) blockEl.placeholder = blockType === 'NUMERIC' ? 'Ex: 1, 2, 3' : 'Ex: A, B, C';
-                if (unitLabel) unitLabel.innerHTML = 'Número da Casa / Lote <span class="req">*</span>';
-                if (unitEl) unitEl.placeholder = 'Ex: 45';
+                document.getElementById('vertical-fields').style.display = 'none';
+                document.getElementById('horizontal-fields').style.display = 'block';
             } else {
+                document.getElementById('vertical-fields').style.display = 'block';
+                document.getElementById('horizontal-fields').style.display = 'none';
+                const blockType = currentPetition.blockType || 'LETTER';
+                const blockEl = document.getElementById('block');
+                const blockLabel = document.getElementById('block-label');
+                const unitLabel = document.getElementById('unit-label');
+                const unitEl = document.getElementById('unit');
                 if (blockLabel) blockLabel.innerText = blockType === 'NUMERIC' ? 'Bloco (Números)' : 'Bloco / Torre (Letras)';
                 if (blockEl) blockEl.placeholder = blockType === 'NUMERIC' ? 'Ex: 1, 2, 3' : 'Ex: A, B, C';
                 if (unitLabel) unitLabel.innerHTML = 'Apartamento / Casa <span class="req">*</span>';
@@ -582,14 +552,12 @@
     async function submitSignature() {
         const fullName = document.getElementById('fullName').value.trim();
         const cpf = document.getElementById('cpf').value.trim();
-        const block = document.getElementById('block').value.trim();
-        const unit = document.getElementById('unit').value.trim();
         const condition = document.getElementById('condition').value;
         const contact = document.getElementById('contact').value.trim();
         const agreement = document.getElementById('agreement').checked;
 
-        if (!fullName || !unit || isSignedEmpty || !agreement) {
-            showToast('Preencha todos os campos obrigatórios, desenhe a assinatura e marque o aceite.', true);
+        if (!fullName || isSignedEmpty || !agreement) {
+            showToast('Preencha o nome completo, desenhe a assinatura e marque o aceite.', true);
             return;
         }
 
@@ -602,68 +570,100 @@
         btn.disabled = true;
         btn.innerText = 'Enviando ao Firebase...';
 
-        function normalizeUnit(input) {
-            if (!input) return null;
-            let trimmed = input.toString().trim();
-            if (!/^\d+$/.test(trimmed)) return null;
-            let num = parseInt(trimmed, 10);
-            if (isNaN(num) || num <= 0) return null;
-            return num.toString();
-        }
-
-        function normalizeBlockToNumber(input) {
-            if (!input) return null;
-            let trimmed = input.toString().trim().toUpperCase();
-            if (!trimmed) return null;
-            if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
-            let letters = trimmed.replace(/[^A-Z]/g, '');
-            if (letters.length > 0) {
-                let lastChar = letters.charCodeAt(letters.length - 1);
-                if (lastChar >= 65 && lastChar <= 90) return lastChar - 65 + 1;
-            }
-            let digits = trimmed.replace(/\D/g, '');
-            if (digits.length > 0) return parseInt(digits, 10);
-            return null;
-        }
-
-        const normUnit = normalizeUnit(unit);
-        if (!normUnit) {
-            showToast('O número do apartamento/casa deve conter apenas números inteiros positivos (ex: 102).', true);
-            btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-            return;
-        }
-
         const condoType = (currentPetition && currentPetition.condoType) ? currentPetition.condoType : 'VERTICAL';
-        const maxBlocks = parseInt(currentPetition.maxBlocks, 10) || 0;
+        let blockVal = '';
+        let unitVal = '';
+        let neighborhoodVal = '';
 
-        if (condoType !== 'HORIZONTAL' && maxBlocks > 0 && block) {
-            const blockType = (currentPetition && currentPetition.blockType) ? currentPetition.blockType : 'LETTER';
-            const unitTerm = 'bloco/torre';
-            const unitPlural = 'blocos/torres';
+        if (condoType === 'HORIZONTAL') {
+            const street = document.getElementById('h-street').value.trim();
+            const num = document.getElementById('h-number').value.trim();
+            const tower = document.getElementById('h-tower').value.trim();
+            const apt = document.getElementById('h-apt').value.trim();
+            neighborhoodVal = document.getElementById('h-neighborhood').value.trim();
 
-            if (blockType === 'NUMERIC') {
-                if (!/^\d+$/.test(block)) {
-                    showToast('Para este abaixo-assinado, informe apenas o NÚMERO da ' + unitTerm + ' (ex: 1, 2, 3).', true);
-                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-                    return;
+            if (!street || !num || !neighborhoodVal) {
+                showToast('Preencha o Logradouro, o Número do Imóvel e o Bairro.', true);
+                btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                return;
+            }
+
+            blockVal = tower ? (street + ' (Torre/Bl. ' + tower + ')') : street;
+            unitVal = apt ? ('Nº ' + num + ', ' + apt) : ('Nº ' + num);
+        } else {
+            const block = document.getElementById('block').value.trim();
+            const unit = document.getElementById('unit').value.trim();
+
+            if (!unit) {
+                showToast('Por favor, informe o número do seu Apartamento ou Casa.', true);
+                btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                return;
+            }
+
+            function normalizeUnit(input) {
+                if (!input) return null;
+                let trimmed = input.toString().trim();
+                if (!/^\d+$/.test(trimmed)) return null;
+                let num = parseInt(trimmed, 10);
+                if (isNaN(num) || num <= 0) return null;
+                return num.toString();
+            }
+
+            const normUnit = normalizeUnit(unit);
+            if (!normUnit) {
+                showToast('O número do apartamento/casa deve conter apenas números inteiros positivos (ex: 102).', true);
+                btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                return;
+            }
+
+            blockVal = block;
+            unitVal = unit;
+
+            function normalizeBlockToNumber(input) {
+                if (!input) return null;
+                let trimmed = input.toString().trim().toUpperCase();
+                if (!trimmed) return null;
+                if (/^\d+$/.test(trimmed)) return parseInt(trimmed, 10);
+                let letters = trimmed.replace(/[^A-Z]/g, '');
+                if (letters.length > 0) {
+                    let lastChar = letters.charCodeAt(letters.length - 1);
+                    if (lastChar >= 65 && lastChar <= 90) return lastChar - 65 + 1;
                 }
-                const blockInt = parseInt(block, 10);
-                if (blockInt > maxBlocks) {
-                    showToast('A ' + unitTerm + ' ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' ' + unitPlural + '.', true);
-                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-                    return;
-                }
-            } else {
-                if (!/[A-Za-z]/.test(block)) {
-                    showToast('Para este abaixo-assinado, informe a LETRA da ' + unitTerm + ' (ex: A, B, C).', true);
-                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-                    return;
-                }
-                const blockInt = normalizeBlockToNumber(block) || 0;
-                if (blockInt > maxBlocks) {
-                    showToast('A ' + unitTerm + ' "' + block + '" excede o limite máximo de ' + maxBlocks + ' ' + unitPlural + '.', true);
-                    btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
-                    return;
+                let digits = trimmed.replace(/\D/g, '');
+                if (digits.length > 0) return parseInt(digits, 10);
+                return null;
+            }
+
+            const maxBlocks = parseInt(currentPetition.maxBlocks, 10) || 0;
+            if (maxBlocks > 0 && block) {
+                const blockType = (currentPetition && currentPetition.blockType) ? currentPetition.blockType : 'LETTER';
+                const unitTerm = 'bloco/torre';
+                const unitPlural = 'blocos/torres';
+
+                if (blockType === 'NUMERIC') {
+                    if (!/^\d+$/.test(block)) {
+                        showToast('Para este abaixo-assinado, informe apenas o NÚMERO do bloco (ex: 1, 2, 3).', true);
+                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                        return;
+                    }
+                    const blockInt = parseInt(block, 10);
+                    if (blockInt > majorBlocks) {
+                        showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                        return;
+                    }
+                } else {
+                    if (!/[A-Za-z]/.test(block)) {
+                        showToast('Para este abaixo-assinado, informe a LETRA do bloco/torre (ex: A, B, C).', true);
+                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinaturta';
+                        return;
+                    }
+                    const blockInt = normalizeBlockToNumber(block) || 0;
+                    if (blockInt > maxBlocks) {
+                        showToast('O bloco/torre "' + block + '" excede o limite máximo de ' + maxBlocks + ' torres.', true);
+                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
+                        return;
+                    }
                 }
             }
         }
