@@ -524,7 +524,7 @@
         try {
             const doc = await db.collection('petitions').doc(petitionId).get();
             if (!doc.exists) {
-                document.getElementById('loading').innerText = 'Abaixo-assinado não encontrado.';
+                document.getElementById('loading').innerText = 'Abaixo-assinado não encontrado no Firebase. Verifique se o ID está correto ou se a petição foi sincronizada.';
                 return;
             }
             currentPetition = doc.data();
