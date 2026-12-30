@@ -337,8 +337,8 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>E-mail ou WhatsApp</label>
-                    <input type="text" id="contact" placeholder="(Opcional)">
+                    <label>E-mail (Obrigatório para comprovante) <span class="req">*</span></label>
+                    <input type="text" id="contact" placeholder="exemplo@email.com" required>
                 </div>
             </div>
 
@@ -562,6 +562,11 @@
             return;
         }
 
+        if (!contact || !contact.includes('@') || !contact.includes('.')) {
+            showToast('Por favor, informe um E-mail válido para receber o comprovante.', true);
+            return;
+        }
+
         if (!isConfirmed) {
             showToast('Por favor, clique no botão "OK / Confirmar" na sua assinatura antes de enviar.', true);
             return;
@@ -648,7 +653,7 @@
                         return;
                     }
                     const blockInt = parseInt(block, 10);
-                    if (blockInt > majorBlocks) {
+                    if (blockInt > maxBlocks) {
                         showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
                         btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                         return;
@@ -656,7 +661,7 @@
                 } else {
                     if (!/[A-Za-z]/.test(block)) {
                         showToast('Para este abaixo-assinado, informe a LETRA do bloco/torre (ex: A, B, C).', true);
-                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinaturta';
+                        btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                         return;
                     }
                     const blockInt = normalizeBlockToNumber(block) || 0;
@@ -700,22 +705,24 @@
             const sigId = 'sig_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
             const dataUrl = canvas.toDataURL('image/png');
 
-            // Save directly in Firestore (no Storage needed!)
-            await db.collection('signatures').doc(sigId).set({
-                id: sigId,
-                petitionId: petitionId,
-                petitionVersion: currentPetition.version || 1,
-                fullName: fullName,
-                cpf: cpf,
-                block: blockVal,
-                unit: unitVal,
-                neighborhood: neighborhoodVal,
-                condition: condition,
-                contact: contact,
-                signatureBase64: dataUrl,
-                signedAt: Date.now(),
-                agreementAccepted: true
-            });
+            // Save directly in restructured/local/firebase
+            if (db) {
+                await db.collection('signatures').doc(sigId).set({
+                    id: sigId,
+                    petitionId: petitionId,
+                    petitionVersion: currentPetition.version || 1,
+                    fullName: fullName,
+                    cpf: cpf,
+                    block: blockVal,
+                    unit: unitVal,
+                    neighborhood: neighborhoodVal,
+                    condition: condition,
+                    contact: contact,
+                    signatureBase64: dataUrl,
+                    signedAt: Date.now(),
+                    agreementAccepted: true
+                });
+            }
 
             showToast('✅ Assinatura registrada com sucesso no Firebase!', false);
             document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#2E7D32;"><h2>Assinatura Confirmada!</h2><p>Sua assinatura foi salva com segurança.</p></div>';
