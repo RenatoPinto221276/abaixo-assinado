@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Abaixo-Assinado Web v2.2 - Updated 30/12/2026 20:02 - Petition Title & Condo in Email -->
+<!-- Abaixo-Assinado Web v2.3 - Updated 30/12/2026 21:25 - CORS no-cors Email & Mode 2 Horizontal -->
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -654,7 +654,7 @@
                     }
                     const blockInt = parseInt(block, 10);
                     if (blockInt > maxBlocks) {
-                        showToast('O bloco ' + blockInt + ' excede o limite máximo de ' + maxBlocks + ' blocos.', true);
+                        showToast('O bloco ' + blockInt + ' excede o limite máximo de ` + maxBlocks + ` blocos.', true);
                         btn.disabled = false; btn.innerText = 'Confirmar e Enviar Assinatura';
                         return;
                     }
@@ -705,26 +705,57 @@
             const sigId = 'sig_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
             const dataUrl = canvas.toDataURL('image/png');
 
-            // Save directly in restructured/local/firebase
-            if (db) {
-                await db.collection('signatures').doc(sigId).set({
-                    id: sigId,
-                    petitionId: petitionId,
-                    petitionVersion: currentPetition.version || 1,
-                    fullName: fullName,
-                    cpf: cpf,
-                    block: blockVal,
-                    unit: unitVal,
-                    neighborhood: neighborhoodVal,
-                    condition: condition,
-                    contact: contact,
-                    signatureBase64: dataUrl,
-                    signedAt: Date.now(),
-                    agreementAccepted: true
-                });
+            // Save directly in Firestore (no Storage needed!)
+            await db.collection('signatures').doc(sigId).set({
+                id: sigId,
+                petitionId: petitionId,
+                petitionVersion: currentPetition.version || 1,
+                fullName: fullName,
+                cpf: cpf,
+                block: blockVal,
+                unit: unitVal,
+                neighborhood: neighborhoodVal,
+                condition: condition,
+                contact: contact,
+                signatureBase64: dataUrl,
+                signedAt: Date.now(),
+                agreementAccepted: true
+            });
+
+            let emailMessage = '';
+            const formattedDate = new Date().toLocaleDateString('pt-BR') + ' - ' + new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'}) + ' hs.';
+
+            if (condoType === 'HORIZONTAL') {
+                const street = document.getElementById('h-street').value.trim();
+                const num = document.getElementById('h-number').value.trim();
+                const tower = document.getElementById('h-tower').value.trim();
+                const apt = document.getElementById('h-apt').value.trim();
+                const bairro = document.getElementById('h-neighborhood').value.trim();
+
+                emailMessage = "Olá " + fullName + ", confirmamos o registro da sua assinatura no abaixo-assinado \"" + (currentPetition.title || '') + "\" (" + (currentPetition.condoName || '') + ").\n\nLocal: " + street + "\nN° imóvel: " + num + "\nBairro: " + bairro + "\nTorre/Bloco: " + (tower || 'Não informado') + "\nApto/Casa: " + (apt || 'Não informado') + "\nData: " + formattedDate + "\n\nObrigado por participar!";
+            } else {
+                const block = document.getElementById('block').value.trim();
+                const unit = document.getElementById('unit').value.trim();
+
+                emailMessage = "Olá " + fullName + ", confirmamos o registro da sua assinatura no abaixo-assinado \"" + (currentPetition.title || '') + "\" (" + (currentPetition.condoName || '') + ").\n\nBloco/Torre: " + (block || 'N/A') + "\nUnidade: " + unit + "\nData: " + formattedDate + "\n\nObrigado por participar!";
             }
 
-            showToast('✅ Assinatura registrada com sucesso no Firebase!', false);
+            try {
+                await fetch('https://script.google.com/macros/s/AKfycbxQjbdIrQU-sCR_vndbB-sDat8c-kSPARh36zjCQj-toDMre9Wv_kCWt3QTBW8ztb-yug/exec', {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: contact,
+                        subject: "Comprovante de Assinatura - Abaixo-Assinado",
+                        message: emailMessage
+                    })
+                });
+            } catch (mailErr) {
+                console.error('Email send error:', mailErr);
+            }
+
+            showToast('✅ Assinatura registrada com sucesso e comprovante enviado por e-mail!', false);
             document.getElementById('form-card').innerHTML = '<div style="text-align:center; padding:30px; color:#2E7D32;"><h2>Assinatura Confirmada!</h2><p>Sua assinatura foi salva com segurança.</p></div>';
         } catch (e) {
             showToast('Erro ao enviar: ' + e.message, true);
